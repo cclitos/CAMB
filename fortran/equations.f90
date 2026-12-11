@@ -645,6 +645,7 @@
     else if (CP%StringSource%decay_p_over_m > 0._dl) then
         nb = 1
     end if
+    if (CP%StringSource%rad_inject .and. nb > 0 .and. nb < 8) nb = nb + 1
 
     end function StringGasNumBins
 
@@ -2483,7 +2484,8 @@
     integer l, i, ind, ind2, off_ix, ix
     real(dl) dgs, sigmadot, dz
     real(dl) str_E, str_Edot, str_S, str_Sdot, str_D, str_T, str_W, str_Wdot, str_R, str_Q
-    real(dl) str_v, str_Zm, str_Pi, str_Pidot, str_wb, str_comp
+    real(dl) str_v, str_Zm, str_Pi, str_Pidot, str_wb, str_comp, str_g
+    logical is_rad
     integer ib, ixR, ixQ, lstr
     real(dl) dgpi, dgrho_matter, grho_matter, clxnu, gpres_nu
     ! non-flat vars
@@ -2610,6 +2612,8 @@
     str_Sdot = 0._dl
     str_Pi = 0._dl
     str_Pidot = 0._dl
+    str_g = 0._dl
+    is_rad = .false.
     str_comp = 0._dl
     if (CP%StringSource%active) then
         call StringCollapseWindow(CP%StringSource, tau, str_W, str_Wdot)
@@ -2621,8 +2625,16 @@
             call StringScalarSource(CP%StringSource, k, tau, str_E, str_Edot, str_S, str_Sdot)
             str_D = ay(ix_strD)
             ! conservation of the uncollapsed network: D' = -2H D - k^2/3 (T + 2 S), with T = (D - E')/H - E
-            str_T = (str_D - str_Edot)/adotoa - str_E
-            ayprime(ix_strD) = -2*adotoa*str_D - k2/3*(str_T + 2*str_S)
+            if (CP%StringSource%rad_inject) then
+                ! strings lose energy and momentum (isotropic emission in the string rest frame, w_s = -1/3) to radiation
+                str_g = 2/tau
+                str_T = (str_D - str_Edot - CP%StringSource%rad_str_frac*str_g*str_E)/adotoa - str_E
+                ayprime(ix_strD) = -2*adotoa*str_D - k2/3*(str_T + 2*str_S) &
+                    - 1.5_dl*CP%StringSource%rad_str_frac*str_g*str_D
+            else
+                str_T = (str_D - str_Edot)/adotoa - str_E
+                ayprime(ix_strD) = -2*adotoa*str_D - k2/3*(str_T + 2*str_S)
+            end if
         end if
         ! network collapse: the window removes the strings, and the energy and momentum they lose go into the
         ! decay products (a fluid with equation of state w_decay, or a free-streaming gas), conserving the total
@@ -2643,6 +2655,11 @@
                 end if
                 str_v = str_v*str_a_collapse/a
                 str_v = str_v/sqrt(1 + str_v**2)
+                is_rad = CP%StringSource%rad_inject .and. ib == EV%strgas_nbins
+                if (is_rad) then
+                    str_v = 1._dl
+                    str_wb = 0._dl
+                end if
                 if (ib == 1) then
                     ixR = ix_strR
                     ixQ = ix_strQ
@@ -2655,6 +2672,10 @@
                 ayprime(ixR) = -adotoa*(1 + str_v**2)*ay(ixR) + ay(ixQ) - str_wb*str_Wdot*str_E
                 ayprime(ixQ) = -2*adotoa*ay(ixQ) - k2/3*str_v**2*ay(ixR) - 2*k/3*str_v*ay(ix) &
                     - str_wb*str_Wdot*str_D
+                if (is_rad) then
+                    ayprime(ixR) = ayprime(ixR) + CP%StringSource%rad_frac*str_W*str_g*str_E
+                    ayprime(ixQ) = ayprime(ixQ) + CP%StringSource%rad_frac*str_W*1.5_dl*str_g*str_D
+                end if
                 do l = 2, lstr - 1
                     if (l == 2) then
                         str_Zm = ay(ixQ)

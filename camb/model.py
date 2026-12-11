@@ -299,6 +299,9 @@ class StringSourceParams(CAMB_Structure):
         ("decay_w_bins", c_double * 8, "fraction of the released string energy going into each momentum bin"),
         ("remnant_only", c_bool, "no string network: only the decay-product gas, created at tau_collapse"),
         ("remnant_compensate", c_bool, "with remnant_only: take the injected energy from the other species (isocurvature)"),
+        ("rad_inject", c_bool, "network radiates continuously into a massless free-streaming species"),
+        ("rad_frac", c_double, "multiplier on the radiation emission rate 2/tau per unit string energy"),
+        ("rad_str_frac", c_double, "multiplier on the loss term on the string side (diagnostic)"),
         ("lnx", AllocatableArrayDouble, "ln(k tau) grid"),
         ("tens", AllocatableArrayDouble, "tensor anisotropic stress F"),
         ("vec", AllocatableArrayDouble, "vector anisotropic stress F"),
@@ -1162,6 +1165,9 @@ class CAMBparams(F2003Class):
         decay_w_bins=None,
         remnant_only=False,
         remnant_compensate=False,
+        rad_inject=False,
+        rad_frac=1.0,
+        rad_str_frac=1.0,
     ):
         """
         Use tabulated cosmic string source functions as active sources, replacing the inflationary primordial
@@ -1202,6 +1208,10 @@ class CAMBparams(F2003Class):
         :param remnant_compensate: with remnant_only, remove the injected energy perturbation from the other species
             in adiabatic proportions (delta_gamma = delta_nu = 4/3 delta_b = 4/3 delta_c), so that the total density
             perturbation is unchanged at tau_collapse (isocurvature injection). Massive neutrinos are not compensated.
+        :param rad_inject: the network radiates continuously into a massless free-streaming gas (own hierarchy) at rate
+            rad_frac*2/tau per unit string energy; strings then have effective w=-1/3 and (strings + radiation) is
+            conserved. Requires tau_collapse > 0 and decay_p_bins.
+        :param rad_frac: multiplier on that rate
         :return: self
         """
         import numpy as np
@@ -1243,6 +1253,9 @@ class CAMBparams(F2003Class):
             raise ValueError("remnant_compensate requires remnant_only")
         ss.remnant_only = remnant_only
         ss.remnant_compensate = remnant_compensate
+        ss.rad_inject = rad_inject
+        ss.rad_frac = rad_frac
+        ss.rad_str_frac = rad_str_frac
         ss.lnx = lnx
         ss.tens = tab(tens)
         ss.vec = tab(vec)

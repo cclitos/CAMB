@@ -130,6 +130,12 @@
         ! proportions (delta_gamma = delta_nu = 4/3 delta_b = 4/3 delta_c), so the total delta rho is unchanged at
         ! tau_collapse: a pure isocurvature injection, as causality requires on super-horizon scales
         logical :: remnant_compensate = .false.
+        ! rad_inject: the network continuously radiates (loss rate rad_frac*2/tau per unit string energy, i.e. Gamma = 2 H rho_s
+        ! in RD) into a massless free-streaming species with its own hierarchy; the strings then have an effective
+        ! w = -1/3 and the sum of strings and radiation is conserved (needs tau_collapse > 0 and decay bins)
+        logical :: rad_inject = .false.
+        real(dl) :: rad_frac = 1._dl
+        real(dl) :: rad_str_frac = 1._dl ! same, for the loss term on the string side (diagnostic: 0 = strings do not feel the loss)
         real(dl), allocatable :: lnx(:) ! ascending ln(k tau) grid
         real(dl), allocatable :: tens(:) ! tensor anisotropic stress source Theta^T
         real(dl), allocatable :: vec(:) ! vector anisotropic stress source Theta^V
